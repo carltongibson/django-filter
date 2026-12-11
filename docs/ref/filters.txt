@@ -676,6 +676,17 @@ ex::
         ]
     )
 
+When declared on a product filter set, ``?price=10.00&price_lookup=gt``
+returns products priced above 10.00. The parameter named after the filter supplies the value;
+the parameter ending in ``_lookup`` selects one of the configured lookup
+expressions (in this example, ``exact``, ``gt``, or ``lt``).
+
+``LookupChoiceFilter`` uses the same ``field_class`` for every lookup. It does
+not choose a different form field based on the lookup, as ``Meta.fields``
+does when generating filters. Use lookup choices whose values can be validated
+by that form field. For example, a ``DateTimeField`` is not appropriate for
+the boolean value expected by an ``isnull`` lookup.
+
 .. _base-in-filter:
 .. class:: BaseInFilter
 
