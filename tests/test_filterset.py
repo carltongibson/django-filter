@@ -376,6 +376,24 @@ class ReverseFilterSetFilterForFieldTests(TestCase):
 
 
 class FilterSetClassCreationTests(TestCase):
+    def test_init_subclass_receives_class_keywords(self):
+        registry = {}
+
+        class RegisteredFilterSet(FilterSet):
+            def __init_subclass__(cls, *, abstract=False, name=None, **kwargs):
+                super().__init_subclass__(**kwargs)
+                if not abstract:
+                    registry[name] = cls
+
+        class Base(RegisteredFilterSet, abstract=True):
+            username = CharFilter()
+
+        class F(Base, name="users"):
+            pass
+
+        self.assertEqual(registry, {"users": F})
+        self.assertListEqual(list(F.base_filters), ["username"])
+
     def test_no_filters(self):
         class F(FilterSet):
             pass
