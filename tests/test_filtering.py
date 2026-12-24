@@ -528,6 +528,28 @@ class ModelChoiceFilterTests(TestCase):
         f = F({"author": "null"}, queryset=qs)
         self.assertQuerySetEqual(f.qs, [None], lambda o: o.author, False)
 
+    def test_callable_queryset_after_base_field_access(self):
+        user = User.objects.create(username="alex")
+
+        def users(request):
+            if request is None:
+                return User.objects.none()
+            return User.objects.filter(pk=request.user.pk)
+
+        class F(FilterSet):
+            author = ModelChoiceFilter(queryset=users)
+
+            class Meta:
+                model = Comment
+                fields = ["author"]
+
+        base_field = F.base_filters["author"].field
+        self.assertFalse(base_field.queryset.exists())
+        filters = F({"author": user.pk}, request=mock.Mock(user=user))
+        self.assertTrue(filters.is_valid(), filters.errors)
+        self.assertEqual(filters.form.cleaned_data["author"], user)
+        self.assertFalse(base_field.queryset.exists())
+
     def test_callable_queryset(self):
         # Sanity check for callable queryset arguments.
         # Ensure that nothing is improperly cached

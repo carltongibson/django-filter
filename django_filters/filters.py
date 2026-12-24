@@ -365,6 +365,9 @@ class QuerySetRequestMixin:
 
         if queryset is not None:
             self.extra["queryset"] = queryset
+            # A field inspected on base_filters is copied into the bound filter.
+            if callable(self.queryset) and hasattr(self, "_field"):
+                self._field.queryset = queryset
 
         return super().field
 
