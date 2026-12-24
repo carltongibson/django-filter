@@ -226,6 +226,12 @@ There are two recommmended workarounds:
             fields = ['...']
 
 
+``FilterSet`` passes class keywords to ``__init_subclass__``. You can register
+``cls`` in this hook, but ``cls._meta`` and ``cls.base_filters`` still refer to
+the parent's values. Read them after class creation to get the subclass's model
+and filters.
+
+
 .. method:: FilterSet.filter_for_lookup
 
 Prior to version 0.13.0, filter generation did not take into account the
