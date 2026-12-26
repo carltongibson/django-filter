@@ -464,6 +464,9 @@ Filters where a value is between two numerical values, or greater than a minimum
     # Max-Only: Books costing less than 19€
     f = F({'price_max': '19'}, queryset=qs)
 
+To customize the query parameter names, see the
+:class:`~django_filters.widgets.SuffixedMultiWidget` examples.
+
 
 .. class:: DateRangeFilter
 
