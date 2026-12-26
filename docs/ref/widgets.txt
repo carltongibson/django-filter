@@ -72,15 +72,37 @@ bounds. By default, the resulting query params would look like the following:
 
     GET /products?price_0=10&price_1=25 HTTP/1.1
 
-By using ``SuffixedMultiWidget`` instead, you can provide human-friendly suffixes.
-
-.. code-block:: python
-
-    class RangeWidget(SuffixedMultiWidget):
-        suffixes = ['min', 'max']
-
-The query names are now a little more ergonomic.
+The built-in :class:`RangeWidget` uses ``suffixes = ['min', 'max']`` to name
+the two inputs for a ``price`` filter.
 
 .. code-block:: http
 
     GET /products?price_min=10&price_max=25 HTTP/1.1
+
+To use ``price_from`` and ``price_to``, subclass :class:`RangeWidget` and set
+``suffixes = ['from', 'to']``. Provide one unique suffix per input, in order.
+
+To change how the filter name and suffix are joined, override ``suffixed()``.
+This example capitalizes each suffix and omits the underscore.
+
+.. code-block:: python
+
+    from django_filters import FilterSet, RangeFilter
+    from django_filters.widgets import RangeWidget
+
+
+    class CamelCaseRangeWidget(RangeWidget):
+        def suffixed(self, name, suffix):
+            return f"{name}{suffix.capitalize()}"
+
+
+    class ProductFilter(FilterSet):
+        price = RangeFilter(widget=CamelCaseRangeWidget())
+
+The form renders inputs named ``priceMin`` and ``priceMax``.
+``ProductFilter(request.GET, queryset=products)`` reads those same names
+from the query string.
+
+.. code-block:: http
+
+    GET /products?priceMin=10&priceMax=25 HTTP/1.1
