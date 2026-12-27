@@ -829,7 +829,7 @@ class FilterMethod:
 
     def __call__(self, qs, value):
         if value in EMPTY_VALUES or (
-            isinstance(value, QuerySet) and not value.exists()
+            isinstance(value, QuerySet) and value.query.is_empty()
         ):
             return qs
 
