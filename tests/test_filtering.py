@@ -1179,6 +1179,41 @@ class FilterMethodTests(TestCase):
         )
         self.assertEqual(list(F({"username": "jose"}).qs), list())
 
+    def test_model_multiple_choice_filter_method_not_called_when_empty(self):
+        calls = []
+
+        class F(FilterSet):
+            users = ModelMultipleChoiceFilter(
+                queryset=User.objects.all(), method="filter_users"
+            )
+
+            class Meta:
+                model = User
+                fields = []
+
+            def filter_users(self, queryset, name, value):
+                calls.append(value)
+                return queryset.filter(pk__in=[u.pk for u in value])
+
+        all_users = list(User.objects.all())
+        alex = User.objects.get(username="alex")
+
+        self.assertEqual(list(F().qs), all_users)
+        self.assertEqual(calls, [])
+
+        self.assertEqual(list(F({}).qs), all_users)
+        self.assertEqual(calls, [])
+
+        self.assertEqual(list(F({"other": "value"}).qs), all_users)
+        self.assertEqual(calls, [])
+
+        self.assertEqual(list(F({"users": []}).qs), all_users)
+        self.assertEqual(calls, [])
+
+        self.assertEqual(list(F({"users": [alex.pk]}).qs), [alex])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(list(calls[0]), [alex])
+
 
 class O2ORelationshipTests(TestCase):
     def setUp(self):

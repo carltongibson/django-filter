@@ -159,6 +159,46 @@ class FilterTests(TestCase):
         method.assert_called_once_with(qs, None, "value")
         self.assertNotEqual(qs, result)
 
+    def test_filter_using_method_skipped_with_empty_queryset(self):
+        qs = mock.NonCallableMock(spec=[])
+        method = mock.Mock()
+        f = Filter(method=method)
+        with self.assertNumQueries(0):
+            result = f.filter(qs, User.objects.none())
+        method.assert_not_called()
+        self.assertEqual(qs, result)
+
+    def test_filter_using_method_with_non_empty_queryset(self):
+        User.objects.create(username="alex")
+        qs = mock.NonCallableMock(spec=[])
+        method = mock.Mock()
+        f = Filter(method=method)
+        value = User.objects.all()
+        result = f.filter(qs, value)
+        method.assert_called_once_with(qs, None, value)
+        self.assertNotEqual(qs, result)
+
+    def test_filter_using_method_with_non_empty_queryset_does_not_query(self):
+        User.objects.create(username="alex")
+        qs = mock.NonCallableMock(spec=[])
+        method = mock.Mock()
+        f = Filter(method=method)
+        value = User.objects.all()
+        with self.assertNumQueries(0):
+            result = f.filter(qs, value)
+        method.assert_called_once_with(qs, None, value)
+        self.assertNotEqual(qs, result)
+
+    def test_filter_using_method_with_unmatched_queryset_still_calls_method(self):
+        qs = mock.NonCallableMock(spec=[])
+        method = mock.Mock()
+        f = Filter(method=method)
+        value = User.objects.filter(username="nonexistent")
+        with self.assertNumQueries(0):
+            result = f.filter(qs, value)
+        method.assert_called_once_with(qs, None, value)
+        self.assertNotEqual(qs, result)
+
     def test_filtering_uses_distinct(self):
         qs = mock.Mock(spec=["filter", "distinct"])
         f = Filter(field_name="somefield", distinct=True)
