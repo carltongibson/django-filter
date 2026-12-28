@@ -293,6 +293,20 @@ class ChoiceField(ChoiceIteratorMixin, forms.ChoiceField):
         super().__init__(*args, **kwargs)
 
 
+class TypedChoiceField(ChoiceIteratorMixin, forms.TypedChoiceField):
+    iterator = ChoiceIterator
+
+    def __init__(self, *args, **kwargs):
+        self.empty_label = kwargs.pop("empty_label", settings.EMPTY_CHOICE_LABEL)
+        super().__init__(*args, **kwargs)
+
+    def _coerce(self, value):
+        # The null choice is a sentinel for the filter, not a value to coerce.
+        if self.null_label is not None and value == self.null_value:
+            return value
+        return super()._coerce(value)
+
+
 class MultipleChoiceField(ChoiceIteratorMixin, forms.MultipleChoiceField):
     iterator = ChoiceIterator
 

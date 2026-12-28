@@ -46,6 +46,7 @@ from django_filters.filters import (
     RangeFilter,
     TimeFilter,
     TimeRangeFilter,
+    TypedChoiceFilter,
     TypedMultipleChoiceFilter,
     UUIDFilter,
 )
@@ -221,6 +222,22 @@ class BooleanFilterTests(TestCase):
         result = f.filter(qs, True)
         qs.filter.assert_called_once_with(somefield__isnull=True)
         self.assertNotEqual(qs, result)
+
+
+class TypedChoiceFilterTests(TestCase):
+    def test_null_value_is_not_coerced(self):
+        qs = mock.Mock(spec=["filter"])
+        f = TypedChoiceFilter(
+            field_name="somefield",
+            choices=[("yes", "Yes"), ("no", "No")],
+            coerce=lambda x: x == "yes",
+            null_label="Unknown",
+        )
+        self.assertIn(("null", "Unknown"), list(f.field.choices))
+        self.assertIs(f.field.clean("yes"), True)
+
+        f.filter(qs, f.field.clean("null"))
+        qs.filter.assert_called_once_with(somefield__exact=None)
 
 
 class ChoiceFilterTests(TestCase):
