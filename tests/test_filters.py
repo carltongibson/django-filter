@@ -259,6 +259,28 @@ class ChoiceFilterTests(TestCase):
             ],
         )
 
+        # choices already containing a blank option should not gain a
+        # second, automatic empty choice (see #971)
+        f = ChoiceFilter(choices=[("", "Any"), ("a", "a")])
+        self.assertEqual(
+            list(f.field.choices),
+            [
+                ("", "Any"),
+                ("a", "a"),
+            ],
+        )
+        self.assertEqual(len(f.field.choices), 2)
+
+        # ... including when the blank option is in a group
+        f = ChoiceFilter(choices=[("Group", [("", "Any"), ("a", "a")])])
+        self.assertEqual(
+            list(f.field.choices),
+            [
+                ("Group", [("", "Any"), ("a", "a")]),
+            ],
+        )
+        self.assertEqual(len(f.field.choices), 1)
+
     def test_null_choice(self):
         # default is to be disabled
         f = ChoiceFilter(
