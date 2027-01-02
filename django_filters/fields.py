@@ -225,18 +225,50 @@ class ChoiceIterator(BaseChoiceIterator if DJANGO_50 else object):
         self.field = field
         self.choices = choices
 
+    def _has_blank_choice(self, choices):
+        # Choices may be grouped, in which case the label is itself an
+        # iterable of (value, label) pairs. ``None`` is also a blank
+        # value: it is what ``TextChoices.__empty__`` produces, and the
+        # widget renders it as ``value=""``.
+        for value, label in choices:
+            if isinstance(label, dict):
+                if "" in label or None in label:
+                    return True
+            elif isinstance(label, (list, tuple)):
+                if any(
+                    sub_value == "" or sub_value is None
+                    for sub_value, _ in label
+                ):
+                    return True
+            elif value == "" or value is None:
+                return True
+        return False
+
     def __iter__(self):
-        if self.field.empty_label is not None:
+        choices = normalize_choices(self.choices) if DJANGO_50 else self.choices
+        choices = list(choices)
+        # Don't prepend the empty choice if the choices already contain
+        # a blank option, as that would duplicate it. See #971.
+        if self.field.empty_label is not None and not self._has_blank_choice(
+            choices
+        ):
             yield ("", self.field.empty_label)
         if self.field.null_label is not None:
             yield (self.field.null_value, self.field.null_label)
-        if DJANGO_50:
-            yield from normalize_choices(self.choices)
-        else:
-            yield from self.choices
+        yield from choices
 
     def __len__(self):
-        add = 1 if self.field.empty_label is not None else 0
+        add = 0
+        if self.field.empty_label is not None:
+            # Only inspect choices that can be checked without consuming
+            # them; for other iterables, keep the previous behaviour.
+            choices = self.choices
+            if isinstance(choices, dict):
+                choices = list(choices.items())
+            if not isinstance(choices, (list, tuple)) or not self._has_blank_choice(
+                choices
+            ):
+                add += 1
         add += 1 if self.field.null_label is not None else 0
         return len(self.choices) + add
 

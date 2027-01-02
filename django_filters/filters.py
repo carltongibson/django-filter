@@ -542,7 +542,13 @@ class AllValuesFilter(ChoiceFilter):
     def field(self):
         qs = self.model._default_manager.distinct()
         qs = qs.order_by(self.field_name).values_list(self.field_name, flat=True)
-        self.extra["choices"] = [(o, o) for o in qs]
+        # Blank values are not offered as choices: selecting one does
+        # not filter anyway (the automatic empty choice covers it),
+        # and a ("", "") choice would suppress that empty choice's
+        # label. See #971.
+        self.extra["choices"] = [
+            (o, o) for o in qs if o != "" and o is not None
+        ]
         return super().field
 
 

@@ -259,6 +259,39 @@ class ChoiceFilterTests(TestCase):
             ],
         )
 
+        # choices already containing a blank option should not gain a
+        # second, automatic empty choice (see #971)
+        f = ChoiceFilter(choices=[("", "Any"), ("a", "a")])
+        self.assertEqual(
+            list(f.field.choices),
+            [
+                ("", "Any"),
+                ("a", "a"),
+            ],
+        )
+        self.assertEqual(len(f.field.choices), 2)
+
+        # ... including when the blank option is in a group
+        f = ChoiceFilter(choices=[("Group", [("", "Any"), ("a", "a")])])
+        self.assertEqual(
+            list(f.field.choices),
+            [
+                ("Group", [("", "Any"), ("a", "a")]),
+            ],
+        )
+        self.assertEqual(len(f.field.choices), 1)
+
+        # ``None`` is a blank value too (e.g. ``TextChoices.__empty__``)
+        f = ChoiceFilter(choices=[(None, "Any"), ("a", "a")])
+        self.assertEqual(
+            list(f.field.choices),
+            [
+                (None, "Any"),
+                ("a", "a"),
+            ],
+        )
+        self.assertEqual(len(f.field.choices), 2)
+
     def test_null_choice(self):
         # default is to be disabled
         f = ChoiceFilter(
@@ -1393,6 +1426,30 @@ class AllValuesFilterTests(TestCase):
             list(f.field.choices),
             [
                 ("", "---------"),
+            ],
+        )
+
+    def test_blank_values_not_offered_as_choices(self):
+        # A blank row in the database must not become a ("", "")
+        # choice, which would hide the empty choice's label (#971).
+        mocked = mock.Mock()
+        chained_call = ".".join(
+            [
+                "_default_manager",
+                "distinct.return_value",
+                "order_by.return_value",
+                "values_list.return_value",
+            ]
+        )
+        mocked.configure_mock(**{chained_call: iter(["", None, "a"])})
+        f = AllValuesFilter(field_name="username")
+        f.model = mocked
+
+        self.assertEqual(
+            list(f.field.choices),
+            [
+                ("", "---------"),
+                ("a", "a"),
             ],
         )
 
