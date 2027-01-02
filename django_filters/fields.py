@@ -227,15 +227,20 @@ class ChoiceIterator(BaseChoiceIterator if DJANGO_50 else object):
 
     def _has_blank_choice(self, choices):
         # Choices may be grouped, in which case the label is itself an
-        # iterable of (value, label) pairs.
+        # iterable of (value, label) pairs. ``None`` is also a blank
+        # value: it is what ``TextChoices.__empty__`` produces, and the
+        # widget renders it as ``value=""``.
         for value, label in choices:
             if isinstance(label, dict):
-                if "" in label:
+                if "" in label or None in label:
                     return True
             elif isinstance(label, (list, tuple)):
-                if any(sub_value == "" for sub_value, _ in label):
+                if any(
+                    sub_value == "" or sub_value is None
+                    for sub_value, _ in label
+                ):
                     return True
-            elif value == "":
+            elif value == "" or value is None:
                 return True
         return False
 
